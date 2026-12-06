@@ -1,0 +1,28 @@
+import { Component } from "@effect/ui"
+import { OpenTui, OpenTuiSubscription } from "@effect/ui-opentui"
+import { Model, Msg, active, init, production, subscriptions, update, visible } from "./core.vibe"
+
+export const TuiConsole = OpenTui.component({
+  name: "TuiConsole", model: Model, message: Msg
+}).make({
+  init, update,
+  subscriptions: ({ model }) => [
+    ...subscriptions({ model }),
+    OpenTuiSubscription.shortcuts([
+      { key: "d", message: Msg.Deploy(), repeat: false },
+      { key: "c", message: Msg.Cancel(), repeat: false },
+      { key: "f", message: Msg.Filtered({ filter: model.filter === "All" ? "Failed" : "All" }), repeat: false }
+    ])
+  ],
+  view: (h, model) => h.box.style({ flexDirection: "column", padding: 1, gap: 1 }).children(
+    h.text.style({ fg: "#57e5b1" }).children(h.b("UiVibe   /   Production   /   Deployments")),
+    h.box.style({ flexDirection: "column", border: true, borderColor: "#7999bd", paddingX: 1 }).children(
+      h.text("RUN      SERVICE           REVISION    STATUS       PROGRESS"),
+      visible(model).map(j => h.text.style({ fg: j.status === "Running" ? "#57e5b1" : "#bbc9dd" }).children(
+        `#${j.id}    ${j.serviceName.padEnd(18)}${j.revision}     ${j.status.padEnd(12)} ${j.progress}%`
+      ))
+    ),
+    h.text(`#${active(model).id}  /  ${active(model).logs.slice(-1).join("")}`),
+    h.text("[d] deploy   [c] cancel   [f] failed/all   [Ctrl+C] quit")
+  )
+}).pipe(Component.provide(production))

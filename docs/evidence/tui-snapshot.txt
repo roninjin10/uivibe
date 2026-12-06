@@ -1,0 +1,16 @@
+
+ UiVibe   /   Production   /   Deployments
+
+ ┌──────────────────────────────────────────────────────────────────────────┐
+ │ RUN      SERVICE           REVISION    STATUS       PROGRESS             │
+ │ #1048    edge-router       ead2a78     Running      10%                  │
+ │ #1047    events-api        e345433     Succeeded    100%                 │
+ │ #1046    web-client        dbb7dee     Succeeded    100%                 │
+ │ #1045    billing-worker    d42a7a9     Failed       90%                  │
+ │ #1044    edge-router       cc9d164     Succeeded    100%                 │
+ │ #1043    events-api        c50fb1f     Cancelled    0%                   │
+ └──────────────────────────────────────────────────────────────────────────┘
+
+ #1048  /  Resolved image digest
+
+ [d] deploy   [c] cancel   [f] failed/all   [Ctrl+C] quit

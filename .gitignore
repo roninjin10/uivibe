@@ -2,3 +2,9 @@ node_modules/
 dist/
 .tui/
 
+.vibelang-*
+*.d.ts
+*.d.vibe.ts
+*.d.vibex.ts
+.vibe/
+

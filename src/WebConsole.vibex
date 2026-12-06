@@ -1,0 +1,94 @@
+import { Component } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Model, Msg, action, active, init, production, subscriptions, update, visible, type Filter } from "./core.vibe"
+
+const filters: ReadonlyArray<Filter> = ["All", "Running", "Succeeded", "Failed", "Cancelled", "Queued"]
+const segments = Array.from({ length: 20 }, (_, i) => i)
+
+export const WebRoot = Html.component({
+  name: "WebConsole", model: Model, message: Msg
+}).make({
+  init, update, subscriptions,
+  view: (h, model) => @{
+    const top = active(model)
+    const jobs = visible(model)
+    <div>
+      <header><nav>
+        <strong><i class="mark">◢</i> UiVibe</strong>
+        <span class="slash">/</span><span>Operations</span>
+        <span class="region">●　Production　 /　 us-east-1</span>
+      </nav></header>
+      <main>
+        <div class="intro">
+          <div><small>RELEASE OPERATIONS</small><h1>Deployments</h1></div>
+          <div class="controls">
+            @if (top.status === "Running") {
+              <button class="cancel" on:click={Msg.Cancel()}>Cancel</button>
+            }
+            <button class="deploy" on:click={Msg.Deploy()} aria-label="Deploy">
+              <span>↗</span>{action(top.status) + " deployment"}
+            </button>
+          </div>
+        </div>
+        <section class="monitor">
+          <article>
+            <div class="line"><small>CURRENT RELEASE</small><span class={"chip " + top.status}>{top.status}</span></div>
+            <h2>{top.serviceName}</h2>
+            <code>{"#" + top.id + "　 /　 main　 /　 " + top.revision}</code>
+            <div class="line phase">
+              @switch (top.status) {
+                @case "Queued": { <b>Awaiting approval</b> }
+                @case "Running": { <b>Rolling out</b> }
+                @case "Succeeded": { <b>Release promoted</b> }
+                @case "Failed": { <b>Health check failed</b> }
+                @default: { <b>Rollout stopped</b> }
+              }
+              <strong>{top.progress + "%"}</strong>
+            </div>
+            <div class="track" role="progressbar" aria-label="Rollout" aria-valuenow={String(top.progress)}>
+              @for (const n of segments; key String(n)) {
+                <i class={n * 5 < top.progress ? "lit" : "dim"} />
+              }
+            </div>
+          </article>
+          <aside>
+            <div class="line"><small>›_　DEPLOY LOG</small>
+              @if (top.status === "Running") { <em>● LIVE</em> } @else { <em>SNAPSHOT</em> }
+            </div>
+            <div role="log">
+              @for (const line of top.logs.slice(-5); key line) {
+                <div class="log"><time>{"T+" + String(top.logs.indexOf(line)).padStart(2, "0") + "s"}</time><span>{line}</span></div>
+              }
+            </div>
+          </aside>
+        </section>
+        <section class="history">
+          <div class="line"><h3>Release history</h3><code>{jobs.length + " of " + model.jobs.length + " runs"}</code></div>
+          <div class="filters">
+            @for (const filter of filters; key filter) {
+              <button on:click={Msg.Filtered({ filter })} aria-pressed={String(model.filter === filter)}>{filter}</button>
+            }
+          </div>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Run</th><th>Service</th><th>Revision</th><th>Status</th><th>Progress</th></tr></thead>
+              <tbody>
+                @for (const job of jobs; key String(job.id)) {
+                  <tr>
+                    <td><code>{"#" + job.id}</code></td>
+                    <td><b>{job.serviceName}</b></td>
+                    <td><code>{job.revision}</code></td>
+                    <td><span class={"chip " + job.status}>{job.status}</span></td>
+                    <td><code>{job.progress + "%"}</code></td>
+                  </tr>
+                } @empty { <tr><td colspan="5">No matching deployments</td></tr> }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <footer>UiVibe　 /　 Simulated production lane　 ·　 Latest 20 runs</footer>
+      </main>
+    </div>
+  }
+})
+export const WebConsole = WebRoot.pipe(Component.provide(production))

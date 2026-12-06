@@ -1,0 +1,4 @@
+import { OpenTuiHost } from "@effect/ui-opentui"
+import { TuiConsole } from "./TuiConsole.vibe"
+
+Effect.runPromise(OpenTuiHost.run(TuiConsole, {}))

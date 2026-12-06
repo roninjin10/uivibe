@@ -1,0 +1,41 @@
+import { Locator, Story } from "@effect/ui/testing"
+import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing"
+import { assert, describe, it } from "@effect/vitest"
+import { TestClock } from "effect/testing"
+import { Msg, Rollout, telemetry, active } from "./core.vibe"
+import { WebConsole } from "./WebConsole.vibex"
+
+describe("production lane", () => {
+  it.effect("switch interrupts the previous command and cancel clears the lane", () => effect {
+    const story = try Story.make(WebConsole, {})
+    story.send(Msg.Deploy()).send(Msg.Deploy())
+      .expectExact(Rollout.make({ id: 1049 }))
+      .send(Msg.Finished({ id: 1048, ok: true }))
+      .send(Msg.Cancel()).expectNone()
+    try Effect.try(() => {
+      assert.deepStrictEqual(story.interrupted.map(c => c.args), [{ id: 1048 }, { id: 1049 }])
+      assert.deepStrictEqual(story.model.jobs.slice(0, 2).map(j => j.status), ["Cancelled", "Cancelled"])
+    })
+  })
+  it.effect("collects nine timed progress messages", () => effect {
+    const fiber = fork Stream.runCollect(telemetry(1048))
+    try TestClock.adjust("10 seconds")
+    const ticks = try join fiber
+    try Effect.try(() => assert.deepStrictEqual(ticks.map(t => t.progress), [10,20,30,40,50,60,70,80,90]))
+  })
+  it.effect("promotes on success and records a failed health check", () => effect {
+    const story = try Story.make(WebConsole, {})
+    story.send(Msg.Deploy()).resolve(Rollout.make({ id: 1048 }), Msg.Finished({ id: 1048, ok: true }))
+    try Effect.try(() => assert.strictEqual(active(story.model).progress, 100))
+    story.send(Msg.Deploy()).resolve(Rollout.make({ id: 1049 }), Msg.Finished({ id: 1049, ok: false }))
+    try Effect.try(() => assert.strictEqual(active(story.model).status, "Failed"))
+  })
+  it.effect("drives the release controls through accessible names", () => effect {
+    const scene = try HtmlScene.make(WebConsole, {})
+    scene.click(HtmlLocator.role("button", { name: "Deploy" }))
+      .expect(HtmlLocator.role("progressbar", { name: "Rollout" })).toExist()
+      .click(HtmlLocator.role("button", { name: "Cancel" }))
+      .click(HtmlLocator.role("button", { name: "Failed" }))
+      .expect(Locator.text("#1045")).toExist()
+  })
+})

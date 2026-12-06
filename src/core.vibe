@@ -1,0 +1,153 @@
+import { Command, Subscription, UiSchema } from "@effect/ui"
+
+export schema JobStatus = "Queued" | "Running" | "Succeeded" | "Failed" | "Cancelled"
+export schema Deployment {
+  readonly id: number
+  readonly serviceName: string
+  readonly revision: string
+  readonly status: JobStatus
+  readonly progress: number
+  readonly logs: ReadonlyArray<string>
+}
+export schema Filter = JobStatus | "All"
+export schema Model {
+  readonly jobs: ReadonlyArray<Deployment>
+  readonly filter: Filter
+}
+export schema data Change {
+  Start
+  Stop
+  Tick { readonly progress: number, readonly line: string }
+  Finish { readonly ok: boolean }
+}
+export schema error DeployUnavailable
+
+export service DeployApi {
+  static readonly key = "uivibe/DeployApi"
+  deploy(id: number): void!DeployUnavailable
+}
+
+// This starter simulates the production lane. Every fifth rollout fails its health check.
+export const live = Layer.effect(DeployApi, effect {
+  return {
+    deploy: effect (id: number) => {
+      try sleep(Duration.millis(10000))
+      if (id % 5 === 0) throw new DeployUnavailable()
+      }
+  }
+})
+export const mock = Layer.succeed(DeployApi, { deploy: effect (_id: number) => undefined })
+
+export const Msg = UiSchema.TaggedEnum({
+  Deploy: {},
+  Cancel: {},
+  Filtered: { filter: Filter },
+  Progress: { id: Schema.Number, progress: Schema.Number, line: Schema.String },
+  Finished: { id: Schema.Number, ok: Schema.Boolean }
+})
+export type Msg = typeof Msg.Type
+
+export class Rollout extends Command.Service<Rollout>()("uivibe/Rollout", {
+  args: { id: Schema.Number },
+  success: Msg,
+  mode: "switch"
+}) {
+  static layerFor(layer: typeof live) {
+    return this.toLayer(Effect.provide(effect {
+      const api = try DeployApi
+      return effect ({ id }: { id: number }) => {
+        const ok = try Effect.match(api.deploy(id), { onFailure: () => false, onSuccess: () => true })
+        return Msg.Finished({ id, ok })
+      }
+    }, layer))
+  }
+}
+export const production = Rollout.layerFor(live)
+
+const steps = [
+  "Resolved image digest", "Manifest validated", "Provisioned 3 replicas",
+  "Pulled container image", "Started canary", "Readiness probe passed",
+  "Shifted 50% of traffic", "Drained old replicas", "Checking error budget"
+]
+export effect function* telemetry(id: number) {
+  for (let i = 0; i < steps.length; i++) {
+    try sleep(Duration.millis(1000))
+    yield Msg.Progress({ id, progress: (i + 1) * 10, line: steps[i]! })
+  }
+}
+
+export function transition(job: Deployment, change: Change): Deployment {
+  return match (change) {
+    when { _tag: "Start" }: ({ ...job, status: "Running", progress: 0, logs: ["Rollout started"] });
+    when { _tag: "Stop" }: ({ ...job, status: "Cancelled", logs: [...job.logs, "Interrupted by operator"] });
+    when { _tag: "Tick", let progress, let line }: ({ ...job, progress, logs: [...job.logs, line] });
+    when { _tag: "Finish", let ok }: ({
+      ...job, status: ok ? "Succeeded" : "Failed", progress: ok ? 100 : job.progress,
+      logs: [...job.logs, ok ? "Release promoted" : "Health check failed"]
+    });
+  }
+}
+
+export function action(status: JobStatus): string {
+  return match (status) {
+    when "Queued": "Start";
+    when "Running": "Replace";
+    when "Succeeded": "Redeploy";
+    when "Failed": "Retry";
+    when "Cancelled": "Restart";
+  }
+}
+
+const services = ["edge-router", "billing-worker", "web-client", "events-api"]
+function job(id: number, status: JobStatus): Deployment {
+  return {
+    id, status, serviceName: services[id % services.length]!,
+    revision: (id * 7919173).toString(16).slice(-7),
+    progress: status === "Succeeded" ? 100 : status === "Failed" ? 90 : 0,
+    logs: status === "Queued" ? ["Ready for rollout"] : []
+  }
+}
+export function init(): Model {
+  return { filter: "All", jobs: [
+    job(1048, "Queued"), job(1047, "Succeeded"), job(1046, "Succeeded"),
+    job(1045, "Failed"), job(1044, "Succeeded"), job(1043, "Cancelled")
+  ] }
+}
+export function active(model: Model) { return model.jobs[0]! }
+export function visible(model: Model) {
+  return model.jobs.filter(j => model.filter === "All" || j.status === model.filter)
+}
+export function apply(model: Model, id: number, change: Change): Model {
+  const top = active(model)
+  return top.id !== id || top.status !== "Running" ? model :
+    { ...model, jobs: [transition(top, change), ...model.jobs.slice(1)] }
+}
+export function start(model: Model): Model {
+  const top = active(model)
+  const queued = top.status === "Queued"
+  const rest = queued ? model.jobs.slice(1) : apply(model, top.id, { _tag: "Stop" }).jobs
+  const next = queued ? top : job(top.id + 1, "Queued")
+  return { jobs: [transition(next, { _tag: "Start" }), ...rest.slice(0, 19)], filter: "All" }
+}
+export function subscriptions({ model }: { model: Model }) {
+  const top = active(model)
+  return top.status === "Running"
+    ? [Subscription.make("telemetry", [top.id], () => telemetry(top.id))]
+    : []
+}
+
+import type { Component } from "@effect/ui"
+type Step = Component.Update<Model, Msg, never, {}>
+export const update = {
+  Deploy: ($: Step) => {
+    const next = start($.model)
+    return $.set(next).run(Rollout.make({ id: active(next).id }))
+  },
+  Cancel: ($: Step) =>
+    $.set(apply($.model, active($.model).id, { _tag: "Stop" })).run(Command.interrupt(Rollout)),
+  Filtered: ($: Step, { filter }: { filter: Filter }) => ({ ...$.model, filter }),
+  Progress: ($: Step, { id, progress, line }: { id: number, progress: number, line: string }) =>
+    apply($.model, id, { _tag: "Tick", progress, line }),
+  Finished: ($: Step, { id, ok }: { id: number, ok: boolean }) =>
+    apply($.model, id, { _tag: "Finish", ok })
+}
