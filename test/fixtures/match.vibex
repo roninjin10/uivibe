@@ -1,0 +1,11 @@
+import { Html } from "@effect/ui/html"
+export schema JobStatus = "Queued" | "Running" | "Succeeded" | "Failed" | "Cancelled"
+export function Label(h: Html.H<never>, status: JobStatus) @{
+  const text = match (status) {
+    when "Queued": "Waiting";
+    when "Running": "Active";
+    when "Succeeded": "Released";
+    when "Failed": "Retry";
+  }
+  <span>{text}</span>
+}

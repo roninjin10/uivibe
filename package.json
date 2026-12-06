@@ -12,15 +12,15 @@
   },
   "devDependencies": {
     "@effect/vitest": "4.1.6",
+    "@types/react": "19.3.3",
+    "gpt-tokenizer": "4.1.2",
     "happy-dom": "20.14.6",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3",
     "vibelang": "0.0.16",
     "vibelang-vite": "0.0.16",
     "vite": "8.3.5",
-    "vitest": "5.1.2",
-    "typescript": "5.9.3",
-    "@types/react": "19.3.3",
-    "gpt-tokenizer": "4.1.2",
-    "playwright": "1.65.2"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
@@ -37,7 +37,7 @@
     "build": "vite build",
     "compare": "node test/compare.mjs",
     "smoke": "node test/browser.mjs",
-    "tui": "vibe run src/terminal.vibe",
-    "frame": "vibe run src/frame.vibe"
+    "tui": "node bin/uivibe.mjs tui",
+    "frame": "node bin/uivibe.mjs frame"
   }
 }

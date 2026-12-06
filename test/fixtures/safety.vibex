@@ -1,0 +1,16 @@
+import { Html } from "@effect/ui/html"
+import { UiSchema } from "@effect/ui"
+const Msg = UiSchema.TaggedEnum({ Deploy: {} })
+const OtherMsg = UiSchema.TaggedEnum({ Oops: {} })
+type Msg = typeof Msg.Type
+declare const h: Html.H<Msg>
+interface AuditService { readonly audit: unique symbol }
+declare function AuditPanel(): Html.Element<Msg, AuditService>
+
+export const wrong = @(h){ <button on:click={OtherMsg.Oops()}>Deploy</button> }
+export const nested = @(h){ <main>@try { <div>{AuditPanel()}</div> } @catch (err) { <p>Unavailable</p> }</main> }
+const plain = h.main.children("ready")
+export const clean: typeof plain = nested
+export const badVoid = @(h){ <input>Illegal</input> }
+export const badAttr = @(h){ <div modal={true} /> }
+export const tag: "button" = (@(h){ <div /> })["~Tag"]!
