@@ -1,0 +1,4 @@
+import { Html } from "@effect/ui/html"
+export function Start(h: Html.H<{readonly _tag:"Start"}>) @{
+  <button on:click={{_tag:"Start"}}>Deploy</button>
+}
