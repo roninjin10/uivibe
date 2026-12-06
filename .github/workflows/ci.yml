@@ -22,6 +22,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: npm test
+      - run: npm run compare && git diff --exit-code docs/evidence/comparison.md
       - run: npm run build
       - run: npm run --silent frame > /tmp/frame && diff -u docs/evidence/tui-snapshot.txt /tmp/frame
       - run: npx playwright install --with-deps chromium

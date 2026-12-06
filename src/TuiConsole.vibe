@@ -2,7 +2,7 @@ import { Component } from "@effect/ui"
 import { OpenTui, OpenTuiSubscription } from "@effect/ui-opentui"
 import { Model, Msg, active, init, production, subscriptions, update, visible } from "./core.vibe"
 
-export const TuiConsole = OpenTui.component({
+export const TuiRoot = OpenTui.component({
   name: "TuiConsole", model: Model, message: Msg
 }).make({
   init, update,
@@ -25,4 +25,6 @@ export const TuiConsole = OpenTui.component({
     h.text(`#${active(model).id}  /  ${active(model).logs.slice(-1).join("")}`),
     h.text("[d] deploy   [c] cancel   [f] failed/all   [Ctrl+C] quit")
   )
-}).pipe(Component.provide(production))
+})
+
+export const TuiConsole = TuiRoot.pipe(Component.provide(production))

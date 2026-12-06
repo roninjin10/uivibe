@@ -1,4 +1,4 @@
-import { Command, Subscription, UiSchema } from "@effect/ui"
+import { Command, type Component, Subscription, UiSchema } from "@effect/ui"
 
 export schema JobStatus = "Queued" | "Running" | "Succeeded" | "Failed" | "Cancelled"
 export schema Deployment {
@@ -33,7 +33,7 @@ export const live = Layer.effect(DeployApi, effect {
     deploy: effect (id: number) => {
       try sleep(Duration.millis(10000))
       if (id % 5 === 0) throw new DeployUnavailable()
-      }
+    }
   }
 })
 export const mock = Layer.succeed(DeployApi, { deploy: effect (_id: number) => undefined })
@@ -136,7 +136,6 @@ export function subscriptions({ model }: { model: Model }) {
     : []
 }
 
-import type { Component } from "@effect/ui"
 type Step = Component.Update<Model, Msg, never, {}>
 export const update = {
   Deploy: ($: Step) => {

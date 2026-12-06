@@ -1,0 +1,15 @@
+import type { Html } from "@effect/ui/html"
+import { cancel, type Job, type Msg } from "./shared"
+
+export function List(h: Html.H<Msg>, jobs: Job[]) @{
+  <ul class="jobs">
+    @for (const job of jobs; key job.id) {
+      <li>
+        <strong>{job.name}</strong>
+        @if (job.running) {
+          <button on:click={cancel(job.id)}>Cancel</button>
+        }
+      </li>
+    } @empty { <li>No deployments</li> }
+  </ul>
+}
