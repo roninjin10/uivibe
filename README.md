@@ -1,0 +1,60 @@
+# UiVibe
+
+[![CI](https://github.com/roninjin10/uivibe/actions/workflows/ci.yml/badge.svg)](https://github.com/roninjin10/uivibe/actions/workflows/ci.yml)
+
+Run a rollout, replace it mid-flight, then watch both the command fiber and the log stream stop. The browser and native terminal use [one deployment model and update table](src/core.vibe). The simulated production lane needs no credentials and contacts no infrastructure.
+
+![Chromium at 50% with five live deployment log entries](docs/evidence/console-live.png)
+
+## Start a console
+
+Use Node 24 and npm. Install Bun 1.4.4 for the native OpenTUI host.
+
+```sh
+npm ci
+npm run dev
+# In another terminal
+npm run tui
+```
+
+Choose **Start deployment**, wait for a few ticks, then **Replace deployment** and **Cancel**. Filter by **Cancelled** to see both runs. In the terminal use **d**, **c**, **f** for deploy, cancel and failed/all. Each process starts its own in-memory session. A ten-second rollout fails when its ID is divisible by five.
+
+[Native OpenTUI frame](docs/evidence/tui-snapshot.txt) · [Language guide](docs/language.md) · [Agent starter](SKILL.md) · [Measured comparison](docs/evidence/comparison.md)
+
+## What survives JSX?
+
+[TypeScript #14729](https://github.com/microsoft/TypeScript/issues/14729) concerns the type of a JSX expression. VIP-76 in VibeLang 0.0.16 lowers builder-bound markup before type checking. These two expressions give the checker the same typed click handler.
+
+| TSRX in `.vibex` | TypeScript builder |
+|---|---|
+| `@(h){ <button on:click={Msg.Deploy()}>Deploy</button> }` | `h.button.on("click", Msg.Deploy()).children("Deploy")` |
+
+[TSRX](test/fixtures/safety.vibex) and [builders](test/fixtures/builder.ts) reject the same five mistakes. The [React control](test/fixtures/react.tsx) gives functions precise generic return types and tests both JSX and direct calls.
+
+| Mistake | TSRX | Builder | React / stock TS |
+|---|---|---|---|
+| Oops in a Deploy view | TS2345 | TS2345 | JSX assignment passes |
+| Parent drops AuditService | TS2375 | TS2375 | JSX assignment passes |
+| Child inside input | TS2339 | TS2339 | Types accept it |
+| div where button required | TS2322 | TS2322 | JSX assignment passes |
+| modal on div | TS2684 | TS2684 | TS2322 |
+| Missing Cancelled arm | EK4701 | Inferred switch passes | Inferred switch passes |
+
+React checks intrinsic props. A callback returning a message can satisfy a void callback, and React’s input types permit children even though rendering them is invalid. Those are separate from JSX result erasure. Vibe’s exhaustive [match](test/fixtures/match.vibex) is another independent check.
+
+## Reproduce the evidence
+
+```sh
+npm run check
+npm test
+npm run compare
+npm run build
+npx playwright install --with-deps chromium
+npm run smoke
+npm run --silent frame
+node bin/uivibe.mjs prompt
+```
+
+The CLI also accepts `check`, `test`, `build`, `compare`, `tui` and `frame`. The smoke test starts a loopback Vite preview of the production build and refreshes both screenshots. Set `CHROMIUM_PATH` to use an existing executable. The frame command drives the native test renderer and checks interruption before printing the live frame.
+
+![Cancelled filter after replacing and stopping deployments](docs/evidence/console-filtered.png)
