@@ -5,7 +5,7 @@ description: Extend a VibeLang 0.0.16 deployment console with VIP-76 typed JSX, 
 
 # UiVibe
 
-Start with `npm ci` on Node 24. Run `npm run check` before changes. Use Bun 1.4.4 for OpenTUI. Read [the language guide](docs/language.md) and inspect the installed package declarations before adding a builder.
+Start with `npm ci` on Node 26.15.1. Run `npm run check` before changes. Use Bun 1.4.5 for OpenTUI. Read [the language guide](docs/language.md) and inspect the installed package declarations before adding a builder.
 
 1. Add a state variant or schema field in `src/core.vibe`. Update the exhaustive transitions and action labels. Keep IDs monotonic so late events cannot change a newer rollout.
 2. Define the message in UiSchema.TaggedEnum and handle it in the shared update object. Keep network effects behind DeployApi. Use Rollout.layerFor(mock) for immediate success.

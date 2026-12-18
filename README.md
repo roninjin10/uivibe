@@ -8,7 +8,7 @@ Run a rollout, replace it mid-flight, then watch both the command fiber and the 
 
 ## Start a console
 
-Use Node 24 and npm. Install Bun 1.4.4 for the native OpenTUI host.
+Use Node 26.15.1 and npm. Install Bun 1.4.5 for the native OpenTUI host.
 
 ```sh
 npm ci

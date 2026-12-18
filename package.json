@@ -7,19 +7,19 @@
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@22128c6",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@22128c6",
     "@effect/ui-opentui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-opentui@22128c6",
-    "effect": "4.1.6",
+    "effect": "4.2.1",
     "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "@effect/vitest": "4.1.6",
-    "@types/react": "19.3.3",
+    "@effect/vitest": "4.2.1",
+    "@types/react": "19.3.4",
     "gpt-tokenizer": "4.1.2",
-    "happy-dom": "20.14.6",
-    "playwright": "1.65.2",
-    "typescript": "5.9.3",
+    "happy-dom": "21.0.4",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2",
     "vibelang": "0.0.16",
     "vibelang-vite": "0.0.16",
-    "vite": "8.3.5",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   },
   "overrides": {
