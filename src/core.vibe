@@ -92,9 +92,9 @@ export function action(status: JobStatus): string {
   return match (status) {
     when "Queued": "Start";
     when "Running": "Replace";
-    when "Succeeded": "Redeploy";
-    when "Failed": "Retry";
-    when "Cancelled": "Restart";
+    when "Succeeded": "Start next";
+    when "Failed": "Start next";
+    when "Cancelled": "Start next";
   }
 }
 
@@ -122,11 +122,14 @@ export function apply(model: Model, id: number, change: Change): Model {
   return top.id !== id || top.status !== "Running" ? model :
     { ...model, jobs: [transition(top, change), ...model.jobs.slice(1)] }
 }
+export function nextDeployment(top: Deployment): Deployment {
+  return top.status === "Queued" ? top : job(top.id + 1, "Queued")
+}
 export function start(model: Model): Model {
   const top = active(model)
   const queued = top.status === "Queued"
   const rest = queued ? model.jobs.slice(1) : apply(model, top.id, { _tag: "Stop" }).jobs
-  const next = queued ? top : job(top.id + 1, "Queued")
+  const next = nextDeployment(top)
   return { jobs: [transition(next, { _tag: "Start" }), ...rest.slice(0, 19)], filter: "All" }
 }
 export function subscriptions({ model }: { model: Model }) {

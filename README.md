@@ -17,7 +17,9 @@ npm run dev
 npm run tui
 ```
 
-Choose **Start deployment**, wait for a few ticks, then **Replace deployment** and **Cancel**. Filter by **Cancelled** to see both runs. In the terminal use **d**, **c**, **f** for deploy, cancel and failed/all. Each process starts its own in-memory session. A ten-second rollout fails when its ID is divisible by five.
+Choose **Start deployment**, wait for a few ticks, then **Replace deployment** and **Cancel**. Filter by **Cancelled** to see both runs. After a cancellation, failure or success, **Start next deployment** creates a new run for the displayed target. The lane cycles through edge-router, billing-worker, web-client and events-api. Replacing a running deployment also advances to the next service. On narrow screens, tab into **Release history** and use the arrow keys to scroll across the table.
+
+In the terminal **d** deploys the service shown beside the shortcut, **c** cancels the current run and **f** toggles between Failed and All. The heading shows the selected filter. If no failures remain, press **f** again to see all runs. Each process starts its own in-memory session. A ten-second rollout fails when its ID is divisible by five.
 
 Use at least 80×24 cells in the terminal. When more than 13 deployments match the filter, the console shows the newest 12 and a count of older matches. The filter still searches all 20 retained deployments.
 

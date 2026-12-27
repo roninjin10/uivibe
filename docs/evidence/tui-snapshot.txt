@@ -1,5 +1,5 @@
 
- UiVibe   /   Production   /   Deployments
+ UiVibe   /   Production   /   Deployments   /   Filter: All
 
  ┌──────────────────────────────────────────────────────────────────────────┐
  │ RUN      SERVICE           REVISION    STATUS       PROGRESS             │
@@ -13,4 +13,4 @@
 
  #1048  /  Resolved image digest
 
- [d] deploy   [c] cancel   [f] failed/all   [Ctrl+C] quit
+ [d] deploy billing-worker   [c] cancel   [f] failed/all   [Ctrl+C] quit

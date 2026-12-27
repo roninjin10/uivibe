@@ -1,6 +1,6 @@
 import { Component } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Model, Msg, action, active, init, production, subscriptions, update, visible, type Filter } from "./core.vibe"
+import { Model, Msg, action, active, init, nextDeployment, production, subscriptions, update, visible, type Filter } from "./core.vibe"
 
 const filters: ReadonlyArray<Filter> = ["All", "Running", "Succeeded", "Failed", "Cancelled", "Queued"]
 const segments = Array.from({ length: 20 }, (_, i) => i)
@@ -26,7 +26,8 @@ export const WebRoot = Html.component({
             @if (top.status === "Running") {
               <button class="cancel" on:click={Msg.Cancel()}>Cancel</button>
             }
-            <button class="deploy" on:click={Msg.Deploy()} aria-label={label}>
+            <code id="target">{"Target · " + nextDeployment(top).serviceName}</code>
+            <button class="deploy" on:click={Msg.Deploy()} aria-label={label} aria-describedby="target">
               <span>↗</span>{label}
             </button>
           </div>
@@ -56,7 +57,7 @@ export const WebRoot = Html.component({
             <div class="line"><small>›_　DEPLOY LOG</small>
               @if (top.status === "Running") { <em>● LIVE</em> } @else { <em>SNAPSHOT</em> }
             </div>
-            <div role="log">
+            <div role="log" aria-label="Deploy log">
               @for (const line of top.logs.slice(-5); key line) {
                 <div class="log"><time>{"T+" + String(top.logs.indexOf(line)).padStart(2, "0") + "s"}</time><span>{line}</span></div>
               }
@@ -70,7 +71,7 @@ export const WebRoot = Html.component({
               <button on:click={Msg.Filtered({ filter })} aria-pressed={String(model.filter === filter)}>{filter}</button>
             }
           </div>
-          <div class="scroll">
+          <div class="scroll" role="region" aria-label="Release history" tabindex="0">
             <table>
               <thead><tr><th>Run</th><th>Service</th><th>Revision</th><th>Status</th><th>Progress</th></tr></thead>
               <tbody>

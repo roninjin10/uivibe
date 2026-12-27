@@ -45,8 +45,25 @@ const overflow = Effect.gen(function* () {
   yield* app.pressKey("f")
   yield* app.settle
   const filtered = yield* app.render
-  if (!filtered.includes("#1045 ") || filtered.includes("older deployments")) {
+  if (!filtered.includes("Filter: Failed") || !filtered.includes("#1045 ") || filtered.includes("older deployments")) {
     throw new Error("Failed filter must show the matching history:\n" + filtered)
+  }
+
+  // Run 1065 evicts the only seeded failure (#1045) from the 20-run history.
+  for (let i = 0; i < 3; i++) yield* app.pressKey("d")
+  yield* app.pressKey("f")
+  yield* app.settle
+  const empty = yield* app.render
+  if (!empty.includes("Filter: Failed") || !empty.includes("No matching deployments") ||
+      !empty.includes("[d] deploy web-client") || empty.includes("#1045 ")) {
+    throw new Error("Missing empty history or next target after eviction:\n" + empty)
+  }
+  yield* app.pressKey("f")
+  yield* app.settle
+  const restored = yield* app.render
+  if (!restored.includes("Filter: All") || !restored.includes("#1065    billing-worker") ||
+      restored.includes("No matching deployments")) {
+    throw new Error("All history did not return:\n" + restored)
   }
 })
 await Effect.runPromise(Effect.scoped(overflow))

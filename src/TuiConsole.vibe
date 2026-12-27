@@ -1,10 +1,11 @@
 import { Component } from "@effect/ui"
 import { OpenTui, OpenTuiSubscription } from "@effect/ui-opentui"
-import { Model, Msg, active, init, production, subscriptions, update, visible } from "./core.vibe"
+import { Model, Msg, active, init, nextDeployment, production, subscriptions, update, visible } from "./core.vibe"
 
 // In 80×24 cells the heading, border, status and shortcuts use 11 rows.
 function history(h: OpenTui.H<Msg>, model: Model) {
   const jobs = visible(model)
+  if (jobs.length === 0) return [h.text("No matching deployments")]
   const shown = jobs.length > 13 ? jobs.slice(0, 12) : jobs
   const rows = shown.map(j => h.text.style({ fg: j.status === "Running" ? "#57e5b1" : "#bbc9dd" }).children(
     `#${j.id}    ${j.serviceName.padEnd(18)}${j.revision}     ${j.status.padEnd(12)} ${j.progress}%`
@@ -26,13 +27,13 @@ export const TuiRoot = OpenTui.component({
     ])
   ],
   view: (h, model) => h.box.style({ flexDirection: "column", padding: 1, gap: 1 }).children(
-    h.text.style({ fg: "#57e5b1" }).children(h.b("UiVibe   /   Production   /   Deployments")),
+    h.text.style({ fg: "#57e5b1" }).children(h.b(`UiVibe   /   Production   /   Deployments   /   Filter: ${model.filter}`)),
     h.box.style({ flexDirection: "column", border: true, borderColor: "#7999bd", paddingX: 1 }).children(
       h.text("RUN      SERVICE           REVISION    STATUS       PROGRESS"),
       history(h, model)
     ),
     h.text(`#${active(model).id}  /  ${active(model).logs.slice(-1).join("")}`),
-    h.text("[d] deploy   [c] cancel   [f] failed/all   [Ctrl+C] quit")
+    h.text(`[d] deploy ${nextDeployment(active(model)).serviceName}   [c] cancel   [f] failed/all   [Ctrl+C] quit`)
   )
 })
 
