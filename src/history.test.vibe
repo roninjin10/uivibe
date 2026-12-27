@@ -1,0 +1,132 @@
+import { Story } from "@effect/ui/testing"
+import { assert, describe, it } from "@effect/vitest"
+import {
+  Msg, Rollout, active, nextDeployment, subscriptions, visible,
+  type Deployment, type Filter, type JobStatus
+} from "./core.vibe"
+import { WebConsole } from "./WebConsole.vibex"
+
+const SEEDS = 20
+const STEPS = 120
+const RETAINED = 20
+const OLDEST_ID = 1043
+const rotation = ["edge-router", "billing-worker", "web-client", "events-api"]
+const filters: ReadonlyArray<Filter> = ["All", "Queued", "Running", "Succeeded", "Failed", "Cancelled"]
+
+// The oracle is an append-only ledger, oldest run first. It never evicts, so the
+// console's bounded, newest-first history must always equal the ledger's tail.
+type Ledger = { runs: Array<Deployment>, filter: Filter, interrupted: Array<{ id: number }> }
+
+// Mulberry32: the same seed always produces the same messages.
+function picker(seed: number): (bound: number) => number {
+  let state = seed
+  return bound => {
+    state = (state + 0x6D2B79F5) | 0
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state)
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed
+    return ((mixed ^ (mixed >>> 14)) >>> 0) % bound
+  }
+}
+
+function generate(pick: (bound: number) => number, current: Deployment): Msg {
+  const roll = pick(100)
+  if (roll < 25) return Msg.Deploy()
+  if (roll < 35) return Msg.Cancel()
+  if (roll < 45) return Msg.Filtered({ filter: filters[pick(filters.length)]! })
+  // Half the reports target the current run. The rest span evicted, retained and unissued ids.
+  const id = pick(2) === 0 ? current.id : OLDEST_ID + pick(current.id - OLDEST_ID + 2)
+  if (roll < 82) {
+    const progress = id === current.id ? Math.min(90, current.progress + 10) : 55
+    return Msg.Progress({ id, progress, line: `Report ${pick(1000)} for ${id}` })
+  }
+  return Msg.Finished({ id, ok: pick(2) === 0 })
+}
+
+function record(ledger: Ledger, msg: Msg, previewedRevision: string): void {
+  const last = ledger.runs.length - 1
+  const run = ledger.runs[last]!
+  const live = run.status === "Running"
+  const amend = (status: JobStatus, progress: number, line: string) => {
+    ledger.runs[last] = { ...run, status, progress, logs: [...run.logs, line] }
+  }
+  if (msg._tag === "Filtered") ledger.filter = msg.filter
+  if ((msg._tag === "Deploy" || msg._tag === "Cancel") && live) {
+    amend("Cancelled", run.progress, "Interrupted by operator")
+    ledger.interrupted.push({ id: run.id })
+  }
+  if (msg._tag === "Deploy") {
+    if (run.status === "Queued") ledger.runs.pop()
+    const id = run.status === "Queued" ? run.id : run.id + 1
+    ledger.runs.push({
+      id, serviceName: rotation[id % rotation.length]!, revision: previewedRevision,
+      status: "Running", progress: 0, logs: ["Rollout started"]
+    })
+    ledger.filter = "All"
+  }
+  if (msg._tag === "Progress" && live && msg.id === run.id) amend("Running", msg.progress, msg.line)
+  if (msg._tag === "Finished" && live && msg.id === run.id) {
+    if (msg.ok) amend("Succeeded", 100, "Release promoted")
+    else amend("Failed", run.progress, "Health check failed")
+  }
+}
+
+function situation(msg: Msg, current: Deployment): string | undefined {
+  const live = current.status === "Running"
+  if (msg._tag === "Deploy" && live) return "replaced a live run"
+  if (msg._tag === "Cancel" && !live) return "cancelled an idle lane"
+  if (msg._tag !== "Progress" && msg._tag !== "Finished") return undefined
+  if (!live) return "report with no live run"
+  return msg.id === current.id ? "report for the live run" : "stray report during a live run"
+}
+
+describe("deployment history", () => {
+  it.effect("matches an append-only ledger under generated operator and rollout messages", () => effect {
+    const seen = new Set<string>()
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const story = try Story.make(WebConsole, {})
+      const pick = picker(seed)
+      let currentStep = 0
+      const ledger: Ledger = { runs: [...story.model.jobs].reverse(), filter: "All", interrupted: [] }
+      try Effect.try({
+        try: () => {
+          for (let step = 1; step <= STEPS; step++) {
+            const before = ledger.runs.at(-1)!
+            // The last message always stops the lane so no command outlives the story.
+            const msg = step === STEPS ? Msg.Cancel() : generate(pick, before)
+            currentStep = step
+            const label = situation(msg, before)
+            if (label !== undefined) seen.add(label)
+
+            const previewedRevision = nextDeployment(active(story.model)).revision
+            if (msg._tag === "Finished" && before.status === "Running" && msg.id === before.id) {
+              story.resolve(Rollout.make({ id: msg.id }), msg)
+            } else story.send(msg)
+            record(ledger, msg, previewedRevision)
+
+            const jobs = ledger.runs.slice(-RETAINED).reverse()
+            assert.deepStrictEqual(story.model, { jobs, filter: ledger.filter }, "model")
+            for (const filter of filters) {
+              const ids = jobs.filter(j => filter === "All" || j.status === filter).map(j => j.id)
+              assert.deepStrictEqual(visible({ ...story.model, filter }).map(j => j.id), ids, `filter ${filter}`)
+            }
+
+            // A live run owns exactly one command and one log stream. Otherwise both are gone.
+            const current = jobs[0]!
+            const live = current.status === "Running"
+            if (live) story.expectExact(Rollout.make({ id: current.id }))
+            else story.expectNone()
+            assert.strictEqual(subscriptions({ model: story.model }).length, live ? 1 : 0, "log streams")
+            assert.deepStrictEqual(story.interrupted.map(c => c.args), ledger.interrupted, "interrupted commands")
+          }
+        },
+        catch: cause => ({ _tag: "HistoryMismatch" as const, seed, step: currentStep, cause })
+      })
+      if (ledger.runs.length > RETAINED) seen.add("evicted old runs")
+    }
+    // Guards the generator: a green run must have reached every interesting situation.
+    try Effect.try(() => assert.deepStrictEqual([...seen].sort(), [
+      "cancelled an idle lane", "evicted old runs", "replaced a live run",
+      "report for the live run", "report with no live run", "stray report during a live run"
+    ], `situations reached by seeds 1-${SEEDS}`))
+  })
+})
