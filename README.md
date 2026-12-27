@@ -25,6 +25,20 @@ Use at least 80×24 cells in the terminal. When more than 13 deployments match t
 
 [Native OpenTUI frame](docs/evidence/tui-snapshot.txt) · [Language guide](docs/language.md) · [Agent starter](SKILL.md) · [Measured comparison](docs/evidence/comparison.md)
 
+## Cancellation checks
+
+Run `npm test` for the generated histories, including stale reports. Then run
+`npm run frame` for the real OpenTUI scheduler. It checks all 16 four-key
+deploy and cancel sequences after each key, comparing command starts,
+interruptions and rendered status. An additional rapid deploy, deploy, cancel
+sequence settles only at the end. A failure reports the offending key prefix.
+
+With Lean 4.36.0, run `lean -DwarningAsError=true verify/Rollout.lean`.
+The [command model](verify/Rollout.lean) assumes fresh, increasing IDs. It
+proves that once replaced or cancelled, a run stays retired under every
+future sequence. Inserting its completion anywhere in that sequence cannot
+affect the final command state. The proof omits logs, timers and rendering.
+
 ## What survives JSX?
 
 [TypeScript #14729](https://github.com/microsoft/TypeScript/issues/14729) concerns the type of a JSX expression. VIP-76 in VibeLang 0.0.16 lowers builder-bound markup before type checking. These two expressions give the checker the same typed click handler.

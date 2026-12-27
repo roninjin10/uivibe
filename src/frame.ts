@@ -4,14 +4,51 @@ import { Effect, Layer } from "effect"
 import { DeployApi, Rollout } from "./core.vibe"
 import { TuiConsole, TuiRoot } from "./TuiConsole.vibe"
 
-// Use the real command scheduler. A guarded reducer alone could hide a leaked fiber.
+// Observe command fibers separately from the reducer, which rejects stale reports.
+function pendingConsole(started: number[], interrupted: number[]) {
+  const pending = Layer.succeed(DeployApi, {
+    deploy: (id: number) => Effect.sync(() => { started.push(id) }).pipe(
+      Effect.flatMap(() => Effect.never),
+      Effect.onInterrupt(() => Effect.sync(() => { interrupted.push(id) }))
+    )
+  })
+  return TuiRoot.pipe(Component.provide(Rollout.layerFor(pending)))
+}
+
+// Check every four-key schedule and each prefix. Settle at each key, with
+// no simulated completions, so each new run must retire the previous one.
+for (let mask = 0; mask < 16; mask++) {
+  const keys = Array.from({ length: 4 }, (_, bit) => mask & (1 << bit) ? "d" : "c")
+  const started: number[] = []
+  const interrupted: number[] = []
+  const issued: number[] = []
+  const retired: number[] = []
+  const exercise = Effect.gen(function* () {
+    const app = yield* OpenTuiTest.mount(pendingConsole(started, interrupted), {}, { width: 80, height: 24 })
+    let prefix = ""
+    let live: number | undefined
+    for (const key of keys) {
+      prefix += key
+      if (live !== undefined) retired.push(live)
+      live = key === "d" ? 1048 + issued.length : undefined
+      if (live !== undefined) issued.push(live)
+      yield* app.pressKey(key)
+      yield* app.settle
+      const frame = yield* app.render
+      const current = issued.at(-1) ?? 1048
+      const status = live !== undefined ? "Running" : issued.length ? "Cancelled" : "Queued"
+      const row = frame.split("\n").find(line => line.includes(`#${current}    `))
+      if (started.join() !== issued.join() || interrupted.join() !== retired.join() || !row?.includes(status)) {
+        throw new Error(`Keys ${prefix} expected ${current} ${status}, starts [${issued}] and stops [${retired}]. Got [${started}], [${interrupted}] and ${row}`)
+      }
+    }
+  })
+  await Effect.runPromise(Effect.scoped(exercise))
+}
+
+// Also exercise rapid replacement and cancellation without settling between keys.
 const interruptions: number[] = []
-const pending = Layer.succeed(DeployApi, {
-  deploy: (id: number) => Effect.never.pipe(
-    Effect.onInterrupt(() => Effect.sync(() => { interruptions.push(id) }))
-  )
-})
-const instrumented = TuiRoot.pipe(Component.provide(Rollout.layerFor(pending)))
+const instrumented = pendingConsole([], interruptions)
 const exercise = Effect.gen(function* () {
   const app = yield* OpenTuiTest.mount(instrumented, {})
   yield* app.pressKey("d")
@@ -23,7 +60,6 @@ const exercise = Effect.gen(function* () {
   }
 })
 await Effect.runPromise(Effect.scoped(exercise))
-
 // Keep the live status and shortcuts visible as history reaches its 20-run cap.
 const overflow = Effect.gen(function* () {
   const app = yield* OpenTuiTest.mount(instrumented, {}, { width: 80, height: 24 })
