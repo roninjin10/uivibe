@@ -23,6 +23,24 @@ describe("production lane", () => {
     const ticks = try join fiber
     try Effect.try(() => assert.deepStrictEqual(ticks.map(t => t.progress), [10,20,30,40,50,60,70,80,90]))
   })
+  it.effect("ignores late progress and results from a replaced rollout", () => effect {
+    const story = try Story.make(WebConsole, {})
+    story.send(Msg.Deploy()).send(Msg.Deploy())
+      .send(Msg.Progress({ id: 1049, progress: 20, line: "Current rollout" }))
+    const before = story.model
+    story.send(Msg.Progress({ id: 1048, progress: 90, line: "Late tick" }))
+      .send(Msg.Finished({ id: 1048, ok: false }))
+      .send(Msg.Finished({ id: 1048, ok: true }))
+    try Effect.try(() => {
+      assert.deepStrictEqual(story.model, before)
+      assert.strictEqual(active(story.model).id, 1049)
+      assert.strictEqual(active(story.model).progress, 20)
+      assert.strictEqual(active(story.model).status, "Running")
+      assert.strictEqual(story.model.jobs[1]?.status, "Cancelled")
+    })
+    story.resolve(Rollout.make({ id: 1049 }), Msg.Finished({ id: 1049, ok: true })).expectNone()
+    try Effect.try(() => assert.strictEqual(active(story.model).status, "Succeeded"))
+  })
   it.effect("promotes on success and records a failed health check", () => effect {
     const story = try Story.make(WebConsole, {})
     story.send(Msg.Deploy()).resolve(Rollout.make({ id: 1048 }), Msg.Finished({ id: 1048, ok: true }))
