@@ -4,10 +4,20 @@ import { execFileSync } from "node:child_process"
 for (const [tool, config] of [["vibe", "tsconfig"], ["tsc", "stock"]]) {
   execFileSync("node_modules/.bin/" + tool, ["--noEmit", "-p", "test/bench/" + config + ".json"], { stdio: "inherit" })
 }
+const countNonblankLines = source => source.split(/\r?\n/).filter(line => line.trim()).length
+const formatRow = (file, lines, tokens) => "| [" + file + "](../../test/bench/" + file + ") | " + lines + " | " + tokens + " |"
+
+import assert from "node:assert/strict"
+assert.equal(countNonblankLines(""), 0)
+assert.equal(countNonblankLines(" \n\t"), 0)
+assert.equal(countNonblankLines("first\r\n \r\nsecond\r\n"), 2)
+for (const file of ["List.vibex", "Builder.ts", "React.tsx"]) {
+  assert.equal(formatRow(file, 7, 23), "| [" + file + "](../../test/bench/" + file + ") | 7 | 23 |")
+}
+
 const rows = ["List.vibex", "Builder.ts", "React.tsx"].map(file => {
   const source = readFileSync("test/bench/" + file, "utf8")
-  const lines = source.split("\n").filter(line => line.trim()).length
-  return "| [" + file + "](../../test/bench/" + file + ") | " + lines + " | " + encode(source).length + " |"
+  return formatRow(file, countNonblankLines(source), encode(source).length)
 })
 const report = [
   "# Deployment list comparison", "",
