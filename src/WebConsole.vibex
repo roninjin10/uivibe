@@ -12,6 +12,7 @@ export const WebRoot = Html.component({
   view: (h, model) => @{
     const top = active(model)
     const jobs = visible(model)
+    const label = action(top.status) + " deployment"
     <div>
       <header><nav>
         <strong><i class="mark">◢</i> UiVibe</strong>
@@ -25,8 +26,8 @@ export const WebRoot = Html.component({
             @if (top.status === "Running") {
               <button class="cancel" on:click={Msg.Cancel()}>Cancel</button>
             }
-            <button class="deploy" on:click={Msg.Deploy()} aria-label="Deploy">
-              <span>↗</span>{action(top.status) + " deployment"}
+            <button class="deploy" on:click={Msg.Deploy()} aria-label={label}>
+              <span>↗</span>{label}
             </button>
           </div>
         </div>

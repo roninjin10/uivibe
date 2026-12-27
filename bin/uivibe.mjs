@@ -1,11 +1,20 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process"
+import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)))
 process.env.PATH = process.cwd() + "/node_modules/.bin:" + process.env.PATH
-const run = (tool, ...args) => execFileSync(tool, args, { stdio: "inherit" })
+const run = (tool, ...args) => {
+  const { error, status, signal } = spawnSync(tool, args, { stdio: "inherit" })
+  if (error) {
+    const hint = tool === "bun" ? "Bun is required. Install Bun 1.4.5." : `${tool} was not found. Run npm ci.`
+    console.error("uivibe: " + (error.code === "ENOENT" ? hint : error.message))
+    process.exit(1)
+  }
+  if (signal) console.error(`uivibe: ${tool} was stopped by ${signal}`)
+  if (status !== 0) process.exit(status ?? 1)
+}
 switch (process.argv[2]) {
   case "check":
     run("vibe", "--noEmit")

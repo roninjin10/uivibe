@@ -19,6 +19,8 @@ npm run tui
 
 Choose **Start deployment**, wait for a few ticks, then **Replace deployment** and **Cancel**. Filter by **Cancelled** to see both runs. In the terminal use **d**, **c**, **f** for deploy, cancel and failed/all. Each process starts its own in-memory session. A ten-second rollout fails when its ID is divisible by five.
 
+Use at least 80×24 cells in the terminal. When more than 13 deployments match the filter, the console shows the newest 12 and a count of older matches. The filter still searches all 20 retained deployments.
+
 [Native OpenTUI frame](docs/evidence/tui-snapshot.txt) · [Language guide](docs/language.md) · [Agent starter](SKILL.md) · [Measured comparison](docs/evidence/comparison.md)
 
 ## What survives JSX?

@@ -32,7 +32,8 @@ describe("production lane", () => {
   })
   it.effect("drives the release controls through accessible names", () => effect {
     const scene = try HtmlScene.make(WebConsole, {})
-    scene.click(HtmlLocator.role("button", { name: "Deploy" }))
+    scene.click(HtmlLocator.role("button", { name: "Start deployment" }))
+      .expect(HtmlLocator.role("button", { name: "Replace deployment" })).toExist()
       .expect(HtmlLocator.role("progressbar", { name: "Rollout" })).toExist()
       .click(HtmlLocator.role("button", { name: "Cancel" }))
       .click(HtmlLocator.role("button", { name: "Failed" }))

@@ -1,6 +1,6 @@
 # A deployment from click to frame
 
-The application uses VibeLang and vibelang-vite 0.0.16, Effect 4.1.6 and the Effect UI, UI Kit and OpenTUI preview builds at `22128c6`. Keep the URL overrides aligned. The lockfile also selects the native OpenTUI runtime. The browser build runs in Node 24. The terminal CLI compiles the same project to ignored `.tui/` output and executes the terminal entry with Bun.
+The application uses VibeLang and vibelang-vite 0.0.16, Effect 4.2.1 and the Effect UI, UI Kit and OpenTUI preview builds at `22128c6`. Keep the URL overrides aligned. The lockfile also selects the native OpenTUI runtime. The browser build runs in Node 26.15.1. The terminal CLI compiles the same project to ignored `.tui/` output and executes the terminal entry with Bun.
 
 ## Follow the command
 
@@ -26,7 +26,7 @@ The VIP-21 `effect function* telemetry` producer sleeps before each yield. Subsc
 
 The [proof runner](../test/proofs.mjs) compiles isolated projects and checks the exact diagnostic count, location, code and relevant text. A broken import cannot satisfy a negative test. AuditPanel has a declared return signature with a real Effect context service. The target is inferred from a service-free main builder. Both have the same DOM node and tag. Only the requirement changes. The React control uses a generic ReactElement and checks that direct calls still fail where JSX assignments pass.
 
-Story records commands and interruptions. TestClock collects all nine ticks. HtmlScene exercises the accessible controls. [frame.ts](../src/frame.ts) installs a never-completing backend, sends d, d, c through the native host and checks both finalizers before scope closure. A second mount captures the first live tick. Playwright runs the browser bundle through tick, replacement, cancellation, filtering and failed health check, then verifies that cancelled jobs stayed cancelled.
+Story records commands and interruptions. TestClock collects all nine ticks. HtmlScene exercises the accessible controls. [frame.ts](../src/frame.ts) installs a never-completing backend, sends d, d, c through the native host and checks both finalizers before scope closure. An 80×24 mount checks the history window and filter with up to 20 deployments. The final mount captures the first live tick. Playwright runs the browser bundle through tick, replacement, cancellation, filtering and failed health check, then verifies that cancelled jobs stayed cancelled.
 
 ## Upstream references
 

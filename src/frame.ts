@@ -24,6 +24,33 @@ const exercise = Effect.gen(function* () {
 })
 await Effect.runPromise(Effect.scoped(exercise))
 
+// Keep the live status and shortcuts visible as history reaches its 20-run cap.
+const overflow = Effect.gen(function* () {
+  const app = yield* OpenTuiTest.mount(instrumented, {}, { width: 80, height: 24 })
+  let presses = 0
+  for (const [count, newest, shown, older] of [[8, 1055, 13, 0], [9, 1056, 12, 2], [15, 1062, 12, 8]] as const) {
+    while (presses < count) {
+      yield* app.pressKey("d")
+      presses++
+    }
+    yield* app.settle
+    const frame = yield* app.render
+    const rows = Array.from({ length: shown }, (_, offset) => `#${newest - offset}    `)
+    const summary = older ? frame.includes(`${older} older deployments`) : !frame.includes("older deployments")
+    if (!frame.includes(`#${newest}  /  `) || !frame.includes("[d] deploy") ||
+        !rows.every(row => frame.includes(row)) || !summary) {
+      throw new Error("History overflow at 80x24:\n" + frame)
+    }
+  }
+  yield* app.pressKey("f")
+  yield* app.settle
+  const filtered = yield* app.render
+  if (!filtered.includes("#1045 ") || filtered.includes("older deployments")) {
+    throw new Error("Failed filter must show the matching history:\n" + filtered)
+  }
+})
+await Effect.runPromise(Effect.scoped(overflow))
+
 const capture = Effect.gen(function* () {
   const app = yield* OpenTuiTest.mount(TuiConsole, {}, { width: 78, height: 19 })
   yield* app.pressKey("d")
