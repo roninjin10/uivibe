@@ -15,7 +15,12 @@ try {
   const click = name => page.getByRole("button", { name, exact: true }).click()
   const progress = value => page.locator('[role=progressbar][aria-valuenow="' + value + '"]').waitFor()
   const row = id => page.locator("tbody tr").filter({ hasText: "#" + id })
-  const capture = name => page.screenshot({ path: "docs/evidence/console-" + name + ".png", fullPage: true })
+  // Capture the selected filter and progress segments at the end of their transitions.
+  const capture = name => page.screenshot({
+    path: "docs/evidence/console-" + name + ".png",
+    fullPage: true,
+    animations: "disabled",
+  })
   try {
     await click("Running")
     await page.getByText("No matching deployments").waitFor()
@@ -34,6 +39,7 @@ try {
     await row(1049).getByText("Cancelled").waitFor()
     await click("Cancelled")
     assert.equal(await page.locator("tbody tr").count(), 3)
+    assert.deepEqual(await page.locator('.filters [aria-pressed="true"]').allTextContents(), ["Cancelled"])
     await capture("filtered")
     await target("web-client")
     await click("Start next deployment")
