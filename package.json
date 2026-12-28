@@ -33,8 +33,8 @@
   "scripts": {
     "dev": "vite",
     "check": "node bin/uivibe.mjs check",
-    "test": "node --test test/docs.test.js && vitest run",
-    "build": "vite build && node --experimental-vm-modules bench/frontend.mjs",
+    "test": "node --test test/docs.test.js test/build.test.js && vitest run",
+    "build": "node bin/uivibe.mjs build",
     "compare": "node test/compare.mjs",
     "smoke": "node test/browser.mjs",
     "tui": "node bin/uivibe.mjs tui",

@@ -25,9 +25,12 @@ switch (process.argv[2]) {
     run("vibe", "--noEmit", "false", "--rootDir", "src", "--outDir", ".tui")
     run("bun", process.argv[2] === "frame" ? ".tui/frame.js" : ".tui/terminal.js")
     break
-  case "build": run("vite", "build"); break
+  case "build":
+    run("vite", "build")
+    run(process.execPath, "--experimental-vm-modules", "bench/frontend.mjs")
+    break
   case "test":
-    run(process.execPath, "--test", "test/docs.test.js")
+    run(process.execPath, "--test", "test/docs.test.js", "test/build.test.js")
     run("vitest", "run")
     break
   case "compare": run(process.execPath, "test/compare.mjs"); break
