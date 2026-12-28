@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process"
 import assert from "node:assert/strict"
 
-function check(tool, config, expected) {
+export function check(tool, config, expected) {
   const result = spawnSync(tool, ["--noEmit", "--pretty", "false", "-p", "test/fixtures/" + config], { encoding: "utf8" })
   if (result.error) throw result.error
+  assert.equal(result.signal, null, `${config} stopped by ${result.signal}`)
+  assert.equal(typeof result.status, "number", `${config} missing exit status`)
   const log = result.stdout + result.stderr
   const diagnostics = [...log.matchAll(/^.*?([^/\s]+\.(?:tsx?|vibex))\((\d+),\d+\): error (\w+): (.*)$/gm)]
   assert.equal(result.status === 0, expected.length === 0, log)
@@ -22,7 +24,9 @@ const shared = file => [
   [file, 15, "TS2684", /HTMLDivElement.*HTMLDialogElement/],
   [file, 16, "TS2322", /"div".*"button"/]
 ]
-check("vibe", "tsconfig.json", [...shared("safety.vibex"), ["match.vibex", 4, "EK4701", /"Cancelled" is left/]])
-check("tsc", "builder.json", shared("builder.ts"))
-check("tsc", "react.json", [])
-check("tsc", "react-negative.json", [["react-negative.tsx", 1, "TS2322", /modal/]])
+if (import.meta.main) {
+  check("vibe", "tsconfig.json", [...shared("safety.vibex"), ["match.vibex", 4, "EK4701", /"Cancelled" is left/]])
+  check("tsc", "builder.json", shared("builder.ts"))
+  check("tsc", "react.json", [])
+  check("tsc", "react-negative.json", [["react-negative.tsx", 1, "TS2322", /modal/]])
+}

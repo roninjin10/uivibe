@@ -18,7 +18,7 @@ const run = (tool, ...args) => {
 switch (process.argv[2]) {
   case "check":
     run("vibe", "--noEmit")
-    run("node", "test/proofs.mjs")
+    run(process.execPath, "test/proofs.mjs")
     break
   case "tui":
   case "frame":
@@ -26,8 +26,11 @@ switch (process.argv[2]) {
     run("bun", process.argv[2] === "frame" ? ".tui/frame.js" : ".tui/terminal.js")
     break
   case "build": run("vite", "build"); break
-  case "test": run("vitest", "run"); break
-  case "compare": run("node", "test/compare.mjs"); break
+  case "test":
+    run(process.execPath, "--test", "test/docs.test.js")
+    run("vitest", "run")
+    break
+  case "compare": run(process.execPath, "test/compare.mjs"); break
   case "prompt": process.stdout.write(readFileSync("SKILL.md")); break
   default:
     console.log("uivibe check | build | test | compare | tui | frame | prompt")

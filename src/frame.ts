@@ -15,6 +15,18 @@ function pendingConsole(started: number[], interrupted: number[]) {
   return TuiRoot.pipe(Component.provide(Rollout.layerFor(pending)))
 }
 
+function matchesHistory(frame: string, current: number, status: string, retired: number[]) {
+  const rows = frame.split("\n")
+  const hasStatus = (id: number, expected: string) =>
+    rows.find(line => line.includes(`#${id}    `))?.includes(expected)
+  return hasStatus(current, status) && retired.every(id => hasStatus(id, "Cancelled"))
+}
+
+const stale = "#1049    billing-worker    Running\n#1048    edge-router    Running"
+if (matchesHistory(stale, 1049, "Running", [1048])) {
+  throw new Error("Keys dd must reject a replaced deployment still shown as Running")
+}
+
 // Check every four-key schedule and each prefix. Settle at each key, with
 // no simulated completions, so each new run must retire the previous one.
 for (let mask = 0; mask < 16; mask++) {
@@ -37,9 +49,9 @@ for (let mask = 0; mask < 16; mask++) {
       const frame = yield* app.render
       const current = issued.at(-1) ?? 1048
       const status = live !== undefined ? "Running" : issued.length ? "Cancelled" : "Queued"
-      const row = frame.split("\n").find(line => line.includes(`#${current}    `))
-      if (started.join() !== issued.join() || interrupted.join() !== retired.join() || !row?.includes(status)) {
-        throw new Error(`Keys ${prefix} expected ${current} ${status}, starts [${issued}] and stops [${retired}]. Got [${started}], [${interrupted}] and ${row}`)
+      if (started.join() !== issued.join() || interrupted.join() !== retired.join() ||
+          !matchesHistory(frame, current, status, retired)) {
+        throw new Error(`Keys ${prefix} expected ${current} ${status}, starts [${issued}] and stops [${retired}] shown as Cancelled. Got [${started}], [${interrupted}] and\n${frame}`)
       }
     }
   })
