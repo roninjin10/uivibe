@@ -34,7 +34,7 @@
     "dev": "vite",
     "check": "node bin/uivibe.mjs check",
     "test": "node --test test/docs.test.js && vitest run",
-    "build": "vite build",
+    "build": "vite build && node --experimental-vm-modules bench/frontend.mjs",
     "compare": "node test/compare.mjs",
     "smoke": "node test/browser.mjs",
     "tui": "node bin/uivibe.mjs tui",
