@@ -14,3 +14,11 @@ Start with `npm ci` on Node 26.15.1. Run `npm run check` before changes. Use Bun
 5. Run the README verification commands. When changing a negative fixture, inspect the actual compiler diagnostic and update its file, line, code and reason in `test/proofs.mjs`. Keep direct-call controls and compare all three benchmark views after any benchmark change.
 
 Run `node bin/uivibe.mjs prompt` to print this guide.
+
+## Tested examples
+
+<!-- smithers:examples -->
+- Running `uivibe prompt` prints the agent guide from SKILL.md. [Test](test/docs.test.js#L9)
+- Help lists the documented console commands. An unknown command returns exit code 2. [Test](test/docs.test.js#L13)
+<!-- tests 075d85f13f5c3f2ef6fc79d5f909b12862372ac8f27a477cb7f2cf85c1f80024 -->
+<!-- /smithers:examples -->

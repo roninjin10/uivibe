@@ -34,3 +34,11 @@ Story records commands and interruptions. TestClock collects all nine ticks. Htm
 - [Lean model of the typing rules](https://github.com/smithersai/vibelang/blob/vibe/docs/design/formal/Vip76TsrxSoundness.lean)
 - [Effect UI setup](https://github.com/smithersai/vibelang/blob/vibe/docs/user/src/setup/effect-ui.md)
 - [Uploads](https://github.com/smithersai/vibelang/tree/vibe/examples/effect-ui-uploads) and [dual-host Snake](https://github.com/smithersai/vibelang/tree/vibe/examples/effect-ui-snake)
+
+## Tested examples
+
+<!-- smithers:examples -->
+- Running `uivibe prompt` prints the agent guide from SKILL.md. [Test](../test/docs.test.js#L9)
+- Help lists the documented console commands. An unknown command returns exit code 2. [Test](../test/docs.test.js#L13)
+<!-- tests 075d85f13f5c3f2ef6fc79d5f909b12862372ac8f27a477cb7f2cf85c1f80024 -->
+<!-- /smithers:examples -->

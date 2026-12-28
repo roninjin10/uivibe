@@ -76,3 +76,13 @@ node bin/uivibe.mjs prompt
 The CLI also accepts `check`, `test`, `build`, `compare`, `tui` and `frame`. The smoke test starts a loopback Vite preview of the production build and refreshes both screenshots. Set `CHROMIUM_PATH` to use an existing executable. The frame command drives the native test renderer and checks interruption before printing the live frame.
 
 ![Cancelled filter after replacing and stopping deployments](docs/evidence/console-filtered.png)
+
+## Tested examples
+
+<!-- smithers:examples -->
+- Running `uivibe prompt` prints the agent guide from SKILL.md. [Test](test/docs.test.js#L9)
+- Help lists the documented console commands. An unknown command returns exit code 2. [Test](test/docs.test.js#L13)
+<!-- tests 075d85f13f5c3f2ef6fc79d5f909b12862372ac8f27a477cb7f2cf85c1f80024 -->
+<!-- /smithers:examples -->
+
+[Refresh these examples](https://github.com/smithersai/action/blob/40d0826e9f0fab38e189aa64ab8fa6a25af23303/docs/README.md) after changing the tests.
