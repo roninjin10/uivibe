@@ -13,13 +13,14 @@ function cli(command, compilerStatus) {
   try {
     mkdirSync(join(root, "bin"))
     mkdirSync(join(root, "test"))
-    mkdirSync(join(root, "node_modules/.bin"), { recursive: true })
+    mkdirSync(join(root, "node_modules/vibelang/bin"), { recursive: true })
     for (const script of ["proofs", "compare"]) {
       writeFileSync(join(root, `test/${script}.mjs`), `console.log("${script}")\n`)
     }
-    copyFileSync("bin/uivibe.mjs", join(root, "bin/uivibe.mjs"))
-    writeFileSync(join(root, "node_modules/.bin/vibe"),
-      `#!/bin/sh\necho "stub diagnostic" >&2\nexit ${compilerStatus}\n`, { mode: 0o755 })
+    for (const file of ["bin/uivibe.mjs", "bin/tools.mjs"])
+      copyFileSync(file, join(root, file))
+    writeFileSync(join(root, "node_modules/vibelang/bin/vibelang"),
+      `console.error("stub diagnostic")\nprocess.exit(${compilerStatus})\n`)
     return spawnSync(process.execPath, [join(root, "bin/uivibe.mjs"), command], {
       encoding: "utf8", env: { PATH: join(root, "bin") }
     })

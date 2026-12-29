@@ -1,14 +1,19 @@
 import { spawnSync } from "node:child_process"
+import { command } from "../bin/tools.mjs"
 import assert from "node:assert/strict"
 
 export function check(tool, config, expected) {
-  const result = spawnSync(tool, ["--noEmit", "--pretty", "false", "-p", "test/fixtures/" + config], { encoding: "utf8" })
+  const result = spawnSync(...command(tool, ["--noEmit", "--pretty", "false", "-p", "test/fixtures/" + config]), { encoding: "utf8" })
   if (result.error) throw result.error
   assert.equal(result.signal, null, `${config} stopped by ${result.signal}`)
   assert.equal(typeof result.status, "number", `${config} missing exit status`)
   const log = result.stdout + result.stderr
-  const diagnostics = [...log.matchAll(/^.*?([^/\s]+\.(?:tsx?|vibex))\((\d+),\d+\): error (\w+): (.*)$/gm)]
-  assert.equal(result.status === 0, expected.length === 0, log)
+  const diagnostics = [...log.matchAll(/^.*?([^/\\\s]+\.(?:tsx?|vibex))\((\d+),\d+\): error (\w+): (.*)$/gm)]
+  if (expected.length) {
+    assert.ok([1, 2].includes(result.status), `${config} unexpected compiler exit ${result.status}\n${log}`)
+  } else {
+    assert.equal(result.status, 0, log)
+  }
   assert.equal((log.match(/error (?:TS|EK)\d+:/g) ?? []).length, expected.length, log)
   assert.equal(diagnostics.length, expected.length, log)
   for (const [file, line, code, reason] of expected) {

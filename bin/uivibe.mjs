@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { command } from "./tools.mjs"
+import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)))
-process.env.PATH = process.cwd() + "/node_modules/.bin:" + process.env.PATH
 const run = (tool, ...args) => {
-  const { error, status, signal } = spawnSync(tool, args, { stdio: "inherit" })
+  const [executable, argv] = command(tool, args)
+  if (executable !== tool && !existsSync(argv[0])) {
+    console.error(`uivibe: ${tool} was not found. Run npm ci.`)
+    process.exit(1)
+  }
+  const { error, status, signal } = spawnSync(executable, argv, { stdio: "inherit" })
   if (error) {
     const hint = tool === "bun" ? "Bun is required. Install Bun 1.4.5." : `${tool} was not found. Run npm ci.`
     console.error("uivibe: " + (error.code === "ENOENT" ? hint : error.message))

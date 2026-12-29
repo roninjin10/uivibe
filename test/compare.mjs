@@ -1,8 +1,9 @@
 import { encode } from "gpt-tokenizer/encoding/o200k_base"
 import { readFileSync, writeFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
+import { command } from "../bin/tools.mjs"
 for (const [tool, config] of [["vibe", "tsconfig"], ["tsc", "stock"]]) {
-  execFileSync("node_modules/.bin/" + tool, ["--noEmit", "-p", "test/bench/" + config + ".json"], { stdio: "inherit" })
+  execFileSync(...command(tool, ["--noEmit", "-p", "test/bench/" + config + ".json"]), { stdio: "inherit" })
 }
 const countNonblankLines = source => source.split(/\r?\n/).filter(line => line.trim()).length
 const formatRow = (file, lines, tokens) => "| [" + file + "](../../test/bench/" + file + ") | " + lines + " | " + tokens + " |"
