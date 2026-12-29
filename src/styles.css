@@ -23,6 +23,8 @@ button:hover { background: #ebedf5 }
 button:focus-visible, .scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
 .scroll:focus-visible { outline-offset: -3px }
 .controls { flex-wrap: wrap }
+/* Keep Start next below the old Cancel hit area when the controls wrap. */
+#target { display: flex; align-items: center; min-height: 46px }
 @media (prefers-reduced-motion: no-preference) {
   button { transition: background-color 140ms, box-shadow 140ms, transform 140ms }
   button:active { transform: translateY(1px) }

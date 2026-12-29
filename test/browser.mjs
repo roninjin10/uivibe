@@ -22,6 +22,47 @@ try {
     animations: "disabled",
   })
   try {
+    // Held Enter generates repeated keydowns on the same button as Start becomes Replace.
+    await page.keyboard.press("Tab")
+    await page.keyboard.down("Enter")
+    await row(1048).getByText("Running").waitFor()
+    await page.keyboard.down("Enter")
+    await page.keyboard.up("Enter")
+    await page.keyboard.press("Shift+Tab")
+    await page.keyboard.press("Enter")
+    const next = page.getByRole("button", { name: "Start next deployment" })
+    await next.waitFor()
+    assert.equal(await page.locator("tbody td").first().innerText(), "#1048", "Held Enter replaced the deployment")
+    await next.focus()
+    await page.keyboard.press("Enter")
+    await row(1049).getByText("Running").waitFor()
+    await page.keyboard.press("Space")
+    await row(1050).getByText("Running").waitFor()
+    await page.reload()
+
+    for (const width of [320, 390, 741]) {
+      const phone = await browser.newPage({ viewport: { width, height: 812 }, hasTouch: true, isMobile: true })
+      phone.on("pageerror", e => errors.push(e.message))
+      await phone.goto(server.resolvedUrls.local[0])
+      await phone.getByRole("button", { name: "Start deployment" }).tap()
+      const cancel = phone.getByRole("button", { name: "Cancel", exact: true })
+      await cancel.waitFor()
+      const box = await cancel.boundingBox()
+      // Tap twice in the lower part of Cancel, where Start next used to move.
+      const x = Math.round(box.x + box.width / 2)
+      const y = Math.round(box.y + box.height * 0.75)
+      await phone.touchscreen.tap(x, y)
+      const startNext = phone.getByRole("button", { name: "Start next deployment" })
+      await startNext.waitFor()
+      const after = await startNext.boundingBox()
+      await phone.touchscreen.tap(x, y)
+      assert.ok(after.y >= box.y + box.height || after.x >= box.x + box.width, "Start next overlaps Cancel at " + width)
+      await startNext.tap()
+      await phone.locator("tbody tr").first().getByText("billing-worker").waitFor()
+      assert.equal(await phone.locator("tbody td").first().innerText(), "#1049")
+      await phone.close()
+    }
+
     await click("Running")
     await page.getByText("No matching deployments").waitFor()
     const target = service => page.getByText("Target · " + service, { exact: true }).waitFor()
